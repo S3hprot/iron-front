@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Админка — Iron Front</title>
+<style>
+body{margin:0;background:#0d0f11;color:#e8e6e1;font:16px/1.6 "Segoe UI",Roboto,Arial,sans-serif;padding:20px}
+.w{max-width:860px;margin:0 auto}h1{font:800 28px Impact,"Arial Black",sans-serif;text-transform:uppercase;letter-spacing:2px}h1 b{color:#ff6a1a}
+input,button{font:inherit;padding:10px 12px;border:1px solid #2a3036;background:#161a1d;color:#e8e6e1}
+button{background:#ff6a1a;border-color:#ff6a1a;color:#fff;cursor:pointer;font-weight:700}button.g{background:transparent;border-color:#2a3036;color:#e8e6e1}
+.i{background:#161a1d;border:1px solid #2a3036;border-left:3px solid #ff6a1a;padding:16px;margin:12px 0}.i.d{opacity:.55;border-left-color:#5fcf80}
+.m{font-size:13px;color:#8d949b;display:flex;gap:12px;flex-wrap:wrap}.m b{color:#ff6a1a}.t{white-space:pre-wrap;word-break:break-word;margin:8px 0}
+.r{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}#e{color:#ff5c5c}
+</style></head><body><div class="w">
+<h1>Iron <b>Front</b> · Админка</h1>
+<div id="login"><input id="p" type="password" placeholder="Пароль"> <button id="go">Войти</button> <span id="e"></span></div>
+<div id="app" style="display:none"><p><button class="g" id="rf">Обновить</button> <span id="cnt"></span></p><div id="list"></div></div>
+<script>
+const $=id=>document.getElementById(id);let pw="";
+const H=()=>({"x-admin-password":pw});
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+async function load(){
+  const r=await fetch("/api/admin/list",{headers:H()});
+  if(!r.ok){$("e").textContent="Неверный пароль";return false}
+  const d=await r.json();$("login").style.display="none";$("app").style.display="block";
+  $("cnt").textContent="Всего: "+d.length;const L=$("list");L.textContent="";
+  d.forEach(x=>{
+    const i=el("div","i"+(x.done?" d":""));const m=el("div","m");
+    m.append(el("b",null,x.name),el("span",null,new Date(x.createdAt).toLocaleString("ru-RU")));
+    if(x.contact)m.append(el("span",null,"Связь: "+x.contact));
+    i.append(m);if(x.text)i.append(el("div","t",x.text));
+    const r2=el("div","r");
+    if(x.file){const b=el("button","g","Скачать: "+x.fileName);b.onclick=async()=>{
+      const f=await fetch("/api/admin/file/"+x.id,{headers:H()});const bl=await f.blob();
+      const a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download=x.fileName;a.click()};r2.append(b)}
+    const dn=el("button","g",x.done?"Вернуть":"Готово");dn.onclick=async()=>{await fetch("/api/admin/done/"+x.id,{method:"POST",headers:H()});load()};
+    let arm=false;const dl=el("button","g","Удалить");dl.onclick=async()=>{if(!arm){arm=true;dl.textContent="Точно?";return}
+      await fetch("/api/admin/"+x.id,{method:"DELETE",headers:H()});load()};
+    r2.append(dn,dl);i.append(r2);L.append(i)});
+  return true}
+$("go").onclick=()=>{pw=$("p").value;load()};$("p").onkeydown=e=>{if(e.key==="Enter")$("go").click()};$("rf").onclick=load;
+</script></div></body></html>
